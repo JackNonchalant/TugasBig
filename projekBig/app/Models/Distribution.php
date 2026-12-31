@@ -57,7 +57,7 @@ class Distribution extends Model
      */
     public function donationItem()
     {
-        return $this->belongsTo(DonationItem::class, 'donation_item_id');
+        return $this->belongsTo(DonationItem::class, 'donation_item_id')->withTrashed();
     }
 
     /**

@@ -20,7 +20,7 @@ class AdminItemController extends Controller
         $status = (string) $request->query('status', '');
         $search = trim((string) $request->query('search', ''));
 
-        $query = DonationItem::with('donor');
+        $query = DonationItem::withTrashed()->with('donor');
 
         if ($status !== '' && $status !== 'semua') {
             $query->where('status', $status);
@@ -40,16 +40,17 @@ class AdminItemController extends Controller
             });
         }
 
-        $items = $query->orderByRaw("CASE WHEN status = 'Menunggu Verifikasi Transit' THEN 0 ELSE 1 END")
+        $items = $query->orderByRaw("CASE WHEN status = 'Menunggu Verifikasi Transit' THEN 0 WHEN status = 'Archived' THEN 2 ELSE 1 END")
             ->latest()
             ->paginate(12)
             ->withQueryString();
 
         $stats = [
-            'total'    => DonationItem::count(),
+            'total'    => DonationItem::withTrashed()->count(),
             'menunggu' => DonationItem::where('status', 'Menunggu Verifikasi Transit')->count(),
-            'tersedia' => DonationItem::where('status', 'tersedia')->count(),
+            'tersedia' => DonationItem::available()->count(),
             'ditolak'  => DonationItem::where('status', 'ditolak')->count(),
+            'archived' => DonationItem::withTrashed()->where('status', DonationItem::STATUS_ARCHIVED)->count(),
         ];
 
         return view('admin.items.index', compact('items', 'stats', 'status', 'search'));
@@ -116,5 +117,44 @@ class AdminItemController extends Controller
         });
 
         return back()->with('success', "Barang \"{$item->nama_barang}\" telah ditolak dan notifikasi dikirim ke donatur.");
+    }
+
+    /**
+     * PBI-035: Moderasi & Soft Delete postingan barang (ubah status ke 'Archived' & soft delete).
+     */
+    public function archive(Request $request, DonationItem $item): RedirectResponse
+    {
+        if ($item->status === DonationItem::STATUS_ARCHIVED || $item->trashed()) {
+            return back()->with('error', 'Postingan barang ini sudah diarsipkan sebelumnya.');
+        }
+
+        $validated = $request->validate([
+            'alasan' => ['nullable', 'string', 'max:500'],
+        ], [
+            'alasan.max' => 'Alasan moderasi maksimal 500 karakter.',
+        ]);
+
+        $alasan = trim((string) ($validated['alasan'] ?? ''));
+
+        DB::transaction(function () use ($item, $alasan) {
+            $item->update(['status' => DonationItem::STATUS_ARCHIVED]);
+            $item->delete(); // Soft delete (mengisi deleted_at)
+
+            $pesan = "Postingan barang \"{$item->nama_barang}\" telah diarsipkan oleh Tim Posko Transit karena melanggar ketentuan atau terindikasi tidak pantas.";
+            if ($alasan !== '') {
+                $pesan .= " Catatan: {$alasan}";
+            }
+
+            Notification::create([
+                'user_id'      => $item->user_id,
+                'title'        => 'Postingan Barang Diarsipkan (Moderasi)',
+                'message'      => $pesan,
+                'type'         => 'warning',
+                'related_type' => 'donation_item',
+                'related_id'   => $item->id,
+            ]);
+        });
+
+        return back()->with('success', "Postingan \"{$item->nama_barang}\" berhasil diarsipkan (Archived) dan dihapus dari katalog publik.");
     }
 }

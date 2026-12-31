@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Admin\AdminReportController;
 use App\Models\Distribution;
 use App\Models\DonationItem;
 use App\Models\User;
@@ -32,10 +33,17 @@ class DashboardController extends Controller
      */
     public function beneficiary(Request $request): View
     {
-        $items = DonationItem::where('status', 'tersedia')
+        $search = trim((string) $request->query('search', $request->query('q', '')));
+        if (mb_strlen($search) > 100) {
+            $search = mb_substr($search, 0, 100);
+        }
+
+        $items = DonationItem::available()
+            ->search($search)
             ->with('donor')
             ->latest()
-            ->paginate(12);
+            ->paginate(12)
+            ->withQueryString();
 
         return view('dashboards.beneficiary', compact('items', 'search'));
     }
@@ -91,8 +99,12 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
+        // ── KPI Ringkasan Statistik (PBI-034) ────────────────────────
+        $kpi = AdminReportController::buildKpiStats();
+
         return view('dashboards.admin', compact(
             'stats',
+            'kpi',
             'recentItems',
             'recentDistributions',
             'recentUsers',

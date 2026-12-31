@@ -4,10 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class DonationItem extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
+
+    public const STATUS_ARCHIVED = 'Archived';
 
     protected $table = 'donation_items';
 
@@ -63,11 +66,13 @@ class DonationItem extends Model
     }
 
     /**
-     * Scope: hanya barang yang aktif/tersedia untuk ditampilkan di katalog (PBI-008).
+     * Scope: hanya barang yang aktif/tersedia untuk ditampilkan di katalog (PBI-008 & PBI-035).
+     * Mengecualikan barang berstatus Archived maupun yang sudah di-soft-delete.
      */
     public function scopeAvailable($query)
     {
         return $query->where('status', 'tersedia')
+                     ->where('status', '!=', self::STATUS_ARCHIVED)
                      ->where('jumlah', '>', 0);
     }
 

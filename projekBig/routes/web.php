@@ -7,6 +7,7 @@ use App\Http\Controllers\DonationHistoryController;
 use App\Http\Controllers\DonationItemController;
 use App\Http\Controllers\KatalogController;
 use App\Http\Controllers\Admin\AdminItemController;
+use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Models\DonationItem;
 use Illuminate\Support\Facades\Auth;
@@ -86,11 +87,14 @@ Route::middleware(['auth', 'account.active'])->group(function () {
     // Admin Specific Routes
     Route::middleware('role:admin')->group(function () {
         Route::get('/admin/dashboard', [DashboardController::class, 'admin'])->name('admin.dashboard');
+        Route::get('/admin/dashboard/stats', [AdminReportController::class, 'stats'])->name('admin.dashboard.stats');
+        Route::get('/admin/reports/distributions/pdf', [AdminReportController::class, 'downloadPdf'])->name('admin.reports.distributions.pdf');
 
-        // Verifikasi Barang Donasi oleh Tim Posko Transit
+        // Verifikasi & Moderasi Barang Donasi oleh Tim Posko Transit
         Route::get('/admin/items', [AdminItemController::class, 'index'])->name('admin.items.index');
         Route::patch('/admin/items/{item}/approve', [AdminItemController::class, 'approve'])->name('admin.items.approve');
         Route::patch('/admin/items/{item}/reject', [AdminItemController::class, 'reject'])->name('admin.items.reject');
+        Route::delete('/admin/items/{item}/archive', [AdminItemController::class, 'archive'])->name('admin.items.archive');
 
         // Verifikasi Kelayakan Barang oleh Tim Posko Transit (PBI-005)
         Route::patch('/admin/items/{id}/verify', [DonationItemController::class, 'verify'])

@@ -21,8 +21,73 @@
             </h1>
             <p class="text-sm text-warm mt-1.5">Pantau seluruh aktivitas donasi, penyaluran, dan akun pengguna PojokBerbagi.</p>
         </div>
-        <div class="text-xs font-medium text-warm bg-white border border-stone-200 px-3.5 py-2 rounded-xl self-start sm:self-auto">
-            {{ now()->isoFormat('dddd, D MMMM YYYY') }}
+        <div class="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+            <span class="text-xs font-medium text-warm bg-white border border-stone-200 px-3.5 py-2.5 rounded-xl">
+                {{ now()->isoFormat('dddd, D MMMM YYYY') }}
+            </span>
+            <a href="{{ route('admin.reports.distributions.pdf') }}"
+               class="group inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-forest text-paper text-xs font-semibold hover:bg-forest-soft transition duration-300 active:scale-95">
+                <svg class="w-4 h-4 text-[#f0a974]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Cetak Laporan PDF
+            </a>
+        </div>
+    </div>
+
+    {{-- ═══════════════════════════════════════════════════════
+         SECTION 1B ─ KARTU KPI RINGKASAN PENYALURAN (PBI-034)
+    ═══════════════════════════════════════════════════════ --}}
+    <div class="rise" style="--d:40ms">
+        <div class="flex items-center justify-between mb-3">
+            <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-ochre">Ringkasan KPI Penyaluran (Real-Time)</p>
+            <button type="button" id="refresh-kpi-btn" onclick="refreshAdminKpi()"
+                    class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-warm hover:text-forest transition-colors cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Perbarui KPI
+            </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl border border-stone-200 p-6 flex items-start justify-between gap-4">
+                <div>
+                    <div class="text-[11px] font-semibold text-forest uppercase tracking-[.12em]">Jumlah Barang Tersedia</div>
+                    <div id="kpi-barang-tersedia" class="font-display text-4xl text-forest mt-2 leading-none">{{ $kpi['barang_tersedia'] }}</div>
+                    <div class="text-xs text-warm mt-2"><span id="kpi-unit-tersedia">{{ $kpi['unit_tersedia'] }}</span> unit aktif siap disalurkan</div>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-forest/20 flex items-center justify-center text-forest shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                    </svg>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-stone-200 p-6 flex items-start justify-between gap-4">
+                <div>
+                    <div class="text-[11px] font-semibold text-ochre uppercase tracking-[.12em]">Jumlah Barang Tersalurkan</div>
+                    <div id="kpi-barang-tersalurkan" class="font-display text-4xl text-ink mt-2 leading-none">{{ $kpi['barang_tersalurkan'] }}</div>
+                    <div class="text-xs text-warm mt-2"><span id="kpi-unit-tersalurkan">{{ $kpi['unit_tersalurkan'] }}</span> unit dari transaksi selesai</div>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-cream border border-stone-200 flex items-center justify-center text-ochre shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-stone-200 p-6 flex items-start justify-between gap-4">
+                <div>
+                    <div class="text-[11px] font-semibold text-warm uppercase tracking-[.12em]">Total Penerima Manfaat</div>
+                    <div id="kpi-total-penerima" class="font-display text-4xl text-ink mt-2 leading-none">{{ $kpi['total_penerima_manfaat'] }}</div>
+                    <div class="text-xs text-warm mt-2"><span id="kpi-penerima-terbantu">{{ $kpi['penerima_terbantu'] }}</span> penerima telah menerima bantuan</div>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-paper border border-stone-200 flex items-center justify-center text-ink shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -340,4 +405,30 @@
     </div>
 
 </div>
+
+@push('scripts')
+<script>
+    async function refreshAdminKpi() {
+        const btn = document.getElementById('refresh-kpi-btn');
+        if (btn) btn.classList.add('opacity-50');
+        try {
+            const res = await fetch('{{ route('admin.dashboard.stats') }}', {
+                headers: { 'Accept': 'application/json' }
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data && data.kpi) {
+                document.getElementById('kpi-barang-tersedia').textContent = data.kpi.barang_tersedia;
+                document.getElementById('kpi-unit-tersedia').textContent = data.kpi.unit_tersedia;
+                document.getElementById('kpi-barang-tersalurkan').textContent = data.kpi.barang_tersalurkan;
+                document.getElementById('kpi-unit-tersalurkan').textContent = data.kpi.unit_tersalurkan;
+                document.getElementById('kpi-total-penerima').textContent = data.kpi.total_penerima_manfaat;
+                document.getElementById('kpi-penerima-terbantu').textContent = data.kpi.penerima_terbantu;
+            }
+        } finally {
+            if (btn) btn.classList.remove('opacity-50');
+        }
+    }
+</script>
+@endpush
 @endsection

@@ -6,6 +6,9 @@ use App\Models\DonationItem;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\View\View;
+use Throwable;
 
 class KatalogController extends Controller
 {
@@ -15,22 +18,43 @@ class KatalogController extends Controller
      */
     public function index(Request $request): View
     {
-        $page = $request->get('page', 1);
+        $search = trim((string) $request->query('search', $request->query('q', '')));
+        if (mb_strlen($search) > 100) {
+            $search = mb_substr($search, 0, 100);
+        }
 
-        // Kunci cache otomatis berubah jika ada barang baru diposting (PBI-005)
-        $latestStamp = DonationItem::where('status', 'tersedia')->max('updated_at');
-        $totalActive = DonationItem::where('status', 'tersedia')->where('jumlah', '>', 0)->count();
-        $cacheKey = 'katalog_edukasi_p' . $page . '_' . md5($totalActive . '_' . $latestStamp);
+        $page = max(1, (int) $request->query('page', 1));
+        $loadError = null;
 
-        // Caching katalog + fetching data berstatus tersedia + pagination 12 item (PBI-004 & PBI-006)
-        $items = Cache::remember($cacheKey, now()->addMinutes(10), function () {
-            return DonationItem::with('donor')
-                ->where('status', 'tersedia')
-                ->where('jumlah', '>', 0)
-                ->latest()
-                ->paginate(12);
-        });
+        try {
+            if ($search === '') {
+                $latestStamp = DonationItem::available()->max('updated_at');
+                $totalActive = DonationItem::available()->count();
+                $cacheKey = 'katalog_edukasi_p' . $page . '_' . md5($totalActive . '_' . $latestStamp);
 
-        return view('katalog.index', compact('items'));
+                $items = Cache::remember($cacheKey, now()->addMinutes(10), function () {
+                    return DonationItem::with('donor')
+                        ->available()
+                        ->latest()
+                        ->paginate(12);
+                });
+            } else {
+                $items = DonationItem::with('donor')
+                    ->available()
+                    ->search($search)
+                    ->latest()
+                    ->paginate(12)
+                    ->withQueryString();
+            }
+        } catch (Throwable $e) {
+            Log::error('Gagal memuat katalog barang donasi: ' . $e->getMessage());
+            $loadError = 'Maaf, terjadi gangguan saat memuat data katalog. Silakan coba beberapa saat lagi.';
+            $items = new LengthAwarePaginator([], 0, 12, $page, [
+                'path'  => $request->url(),
+                'query' => $request->query(),
+            ]);
+        }
+
+        return view('katalog.index', compact('items', 'search', 'loadError'));
     }
 }

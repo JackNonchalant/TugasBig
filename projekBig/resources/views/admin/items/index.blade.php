@@ -25,7 +25,7 @@
     </div>
 
     {{-- Metric Strip --}}
-    <div class="bg-white rounded-2xl border border-stone-200 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-stone-200">
+    <div class="bg-white rounded-2xl border border-stone-200 grid grid-cols-2 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-stone-200">
         <div class="p-5 sm:p-6">
             <div class="text-[11px] font-semibold text-warm uppercase tracking-[.12em]">Total Barang</div>
             <div class="font-display text-4xl text-ink mt-2 leading-none">{{ $stats['total'] }}</div>
@@ -41,6 +41,10 @@
         <div class="p-5 sm:p-6 border-l border-stone-200 lg:border-l-0">
             <div class="text-[11px] font-semibold text-red-700 uppercase tracking-[.12em]">Ditolak</div>
             <div class="font-display text-4xl text-red-700 mt-2 leading-none">{{ $stats['ditolak'] }}</div>
+        </div>
+        <div class="p-5 sm:p-6 col-span-2 lg:col-span-1">
+            <div class="text-[11px] font-semibold text-stone-500 uppercase tracking-[.12em]">Archived</div>
+            <div class="font-display text-4xl text-stone-600 mt-2 leading-none">{{ $stats['archived'] ?? 0 }}</div>
         </div>
     </div>
 
@@ -67,6 +71,7 @@
                 <option value="Menunggu Verifikasi Transit" {{ $status === 'Menunggu Verifikasi Transit' ? 'selected' : '' }}>Menunggu Verifikasi Transit</option>
                 <option value="tersedia" {{ $status === 'tersedia' ? 'selected' : '' }}>Tersedia</option>
                 <option value="ditolak" {{ $status === 'ditolak' ? 'selected' : '' }}>Ditolak</option>
+                <option value="Archived" {{ $status === 'Archived' ? 'selected' : '' }}>Archived (Moderasi)</option>
                 <option value="Dalam Proses Penyaluran" {{ $status === 'Dalam Proses Penyaluran' ? 'selected' : '' }}>Dalam Proses Penyaluran</option>
                 <option value="Disalurkan" {{ $status === 'Disalurkan' ? 'selected' : '' }}>Disalurkan</option>
             </select>
@@ -155,6 +160,11 @@
                                             <span class="w-1.5 h-1.5 rounded-full bg-red-600"></span>
                                             Ditolak
                                         </span>
+                                    @elseif ($item->status === 'Archived')
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-stone-200/80 text-stone-700 border border-stone-300">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-stone-500"></span>
+                                            Archived
+                                        </span>
                                     @elseif ($item->status === 'Dalam Proses Penyaluran')
                                         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-sky-50 text-sky-900 border border-sky-200">
                                             <span class="w-1.5 h-1.5 rounded-full bg-sky-600 animate-pulse"></span>
@@ -189,10 +199,19 @@
                                                 Salurkan
                                             </a>
                                         @endif
-                                        <a href="{{ route('items.show', $item->id) }}"
-                                           class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-warm border border-stone-200 bg-paper hover:text-ink hover:bg-cream transition-colors">
-                                            Detail
-                                        </a>
+                                        @if ($item->status !== 'Archived' && !$item->trashed())
+                                            <button type="button"
+                                                    onclick="openArchiveModal({{ $item->id }}, '{{ e($item->nama_barang) }}')"
+                                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-red-50 hover:text-red-800 hover:border-red-200 border border-stone-200 transition-colors cursor-pointer active:scale-95">
+                                                Hapus
+                                            </button>
+                                        @endif
+                                        @if (!$item->trashed())
+                                            <a href="{{ route('items.show', $item->id) }}"
+                                               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-warm border border-stone-200 bg-paper hover:text-ink hover:bg-cream transition-colors">
+                                                Detail
+                                            </a>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
@@ -248,6 +267,44 @@
     </form>
 </div>
 
+{{-- ========== ARCHIVE / MODERATION MODAL (PBI-035) ========== --}}
+<div id="archive-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+    <div class="absolute inset-0 bg-ink/40 backdrop-blur-xs" onclick="closeArchiveModal()"></div>
+
+    <form id="archive-form" method="POST" action=""
+          class="relative bg-paper rounded-2xl border border-stone-200 shadow-[0_20px_50px_-15px_rgba(28,25,23,0.3)] w-full max-w-md mx-4 overflow-hidden">
+        @csrf
+        @method('DELETE')
+
+        <div class="px-6 pt-6 pb-5">
+            <h3 class="font-display text-2xl text-ink leading-tight">Hapus / Moderasi Postingan</h3>
+            <p class="text-xs text-warm mt-1 leading-relaxed">
+                Postingan <strong id="archive-item-name" class="text-ink"></strong> akan diarsipkan (<em>soft delete</em>, status menjadi <strong>Archived</strong>) dan otomatis disembunyikan dari katalog publik.
+            </p>
+
+            <div class="mt-4">
+                <label for="archive-alasan" class="block text-[11px] font-semibold text-warm uppercase tracking-[.14em] mb-1.5">
+                    Alasan Moderasi (Opsional)
+                </label>
+                <textarea id="archive-alasan" name="alasan" rows="3" maxlength="500"
+                          placeholder="Contoh: Postingan terindikasi spam atau konten tidak pantas..."
+                          class="w-full px-3.5 py-2.5 bg-white border border-stone-200 rounded-xl text-sm text-ink placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest resize-none"></textarea>
+            </div>
+        </div>
+
+        <div class="px-6 py-4 bg-white border-t border-stone-200 flex justify-end gap-3">
+            <button type="button" onclick="closeArchiveModal()"
+                    class="px-4 py-2 text-sm font-medium text-warm bg-paper border border-stone-200 hover:bg-cream rounded-xl transition-colors cursor-pointer">
+                Batal
+            </button>
+            <button type="submit"
+                    class="px-4 py-2 text-sm font-semibold text-white bg-red-700 hover:bg-red-800 rounded-xl transition-colors cursor-pointer active:scale-95">
+                Ya, Hapus &amp; Arsipkan
+            </button>
+        </div>
+    </form>
+</div>
+
 @push('scripts')
 <script>
     function openRejectModal(itemId, itemName) {
@@ -259,8 +316,20 @@
     function closeRejectModal() {
         document.getElementById('reject-modal').classList.add('hidden');
     }
+    function openArchiveModal(itemId, itemName) {
+        document.getElementById('archive-item-name').textContent = itemName;
+        document.getElementById('archive-alasan').value = '';
+        document.getElementById('archive-form').action = '{{ url("admin/items") }}/' + itemId + '/archive';
+        document.getElementById('archive-modal').classList.remove('hidden');
+    }
+    function closeArchiveModal() {
+        document.getElementById('archive-modal').classList.add('hidden');
+    }
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') closeRejectModal();
+        if (e.key === 'Escape') {
+            closeRejectModal();
+            closeArchiveModal();
+        }
     });
 </script>
 @endpush
