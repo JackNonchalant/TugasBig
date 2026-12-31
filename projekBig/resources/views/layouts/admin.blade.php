@@ -68,7 +68,21 @@
                     @if ($distMenunggu > 0)
                         <span class="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[10px] font-bold text-white bg-ochre rounded-full">{{ $distMenunggu }}</span>
                     @endif
+
+                    {{-- Verifikasi Klaim Barang (PBI-022, PBI-023, PBI-024) --}}
+                <a href="{{ route('admin.claims.index') }}"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors
+                          {{ request()->routeIs('admin.claims.*') ? 'bg-paper text-forest font-semibold' : 'text-paper/80 hover:bg-paper/10 hover:text-paper' }}">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Verifikasi Klaim
+                    @php $claimMenunggu = \App\Models\ItemClaim::where('status', \App\Models\ItemClaim::STATUS_MENUNGGU)->count(); @endphp
+                    @if ($claimMenunggu > 0)
+                        <span class="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[10px] font-bold text-white bg-ochre rounded-full">{{ $claimMenunggu }}</span>
+                    @endif
                 </a>
+                
 
                 <p class="px-3 pt-5 text-[10px] font-semibold uppercase tracking-[.18em] text-paper/45 mb-2">Pengelolaan</p>
 

@@ -11,6 +11,36 @@ class DonationItem extends Model
 
     protected $table = 'donation_items';
 
+    /**
+     * Daftar resmi titik lokasi Posko Transit PojokBerbagi (PBI-003).
+     */
+    public const POSKO_LIST = [
+        'Posko Transit Pusat' => [
+            'nama' => 'Posko Transit Pusat',
+            'alamat' => 'Jl. Pendidikan No. 12, Gedung Literasi Lt. 1',
+            'jam_operasional' => 'Senin – Sabtu, 08.00 – 16.30 WIB',
+            'kontak' => '0812-3400-1101',
+        ],
+        'Posko Transit Sektor Utara' => [
+            'nama' => 'Posko Transit Sektor Utara',
+            'alamat' => 'Jl. Cendekia Raya No. 45, Ruang Komunitas A',
+            'jam_operasional' => 'Senin – Jumat, 09.00 – 16.00 WIB',
+            'kontak' => '0812-3400-2202',
+        ],
+        'Posko Transit Sektor Selatan' => [
+            'nama' => 'Posko Transit Sektor Selatan',
+            'alamat' => 'Jl. Taman Belajar No. 8, Kompleks Balai Warga',
+            'jam_operasional' => 'Selasa – Sabtu, 08.30 – 15.30 WIB',
+            'kontak' => '0812-3400-3303',
+        ],
+        'Posko Transit Sektor Timur' => [
+            'nama' => 'Posko Transit Sektor Timur',
+            'alamat' => 'Jl. Pustaka Harapan No. 21, Paviliun Terpadu',
+            'jam_operasional' => 'Senin – Sabtu, 08.00 – 15.00 WIB',
+            'kontak' => '0812-3400-4404',
+        ],
+    ];
+
     protected $fillable = [
         'user_id',
         'nama_barang',
@@ -22,6 +52,7 @@ class DonationItem extends Model
         'foto',
         'lokasi_posko',
         'jadwal_penyerahan',
+        'tanggal_penyerahan',
         'status',
     ];
 
@@ -31,20 +62,59 @@ class DonationItem extends Model
             'jumlah' => 'integer',
             'jumlah_dikunci' => 'integer',
             'jadwal_penyerahan' => 'date',
+            'tanggal_penyerahan' => 'date',
         ];
     }
 
     /**
-     * Daftar lokasi posko transit resmi PojokBerbagi yang dapat dipilih.
+
+     * Ambil daftar posko transit yang tersedia untuk dipilih.
+     * Membaca dari tabel transit_posts jika sudah terisi, dengan fallback ke POSKO_LIST.
      */
     public static function getPoskoTransitList(): array
     {
-        return [
-            'Posko Transit Pusat (Jl. Pendidikan No. 45, Bandung)',
-            'Posko Transit Dago (Jl. Ir. H. Juanda No. 120, Bandung)',
-            'Posko Transit Buah Batu (Jl. Buah Batu No. 88, Bandung)',
-            'Posko Transit Sukajadi (Jl. Sukajadi No. 15, Bandung)',
-            'Posko Transit Cibiru (Jl. A.H. Nasution No. 102, Bandung)',
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('transit_posts')) {
+                $posts = TransitPost::active()->orderBy('id')->get();
+                if ($posts->isNotEmpty()) {
+                    $mapped = [];
+                    foreach ($posts as $post) {
+                        $mapped[$post->name] = [
+                            'nama' => $post->name,
+                            'alamat' => $post->address,
+                            'jam_operasional' => $post->operating_hours,
+                            'kontak' => $post->officer_phone,
+                            'petugas' => $post->officer_name,
+                            'wilayah' => $post->city_or_area,
+                        ];
+                    }
+                    return $mapped;
+                }
+            }
+        } catch (\Throwable) {
+            // Gunakan fallback konstanta bila koneksi/tabel belum siap
+        }
+
+        return self::POSKO_LIST;
+    }
+
+    /**
+     * Detail lengkap posko transit berdasarkan lokasi_posko yang dipilih.
+     */
+    public function getPoskoDetailAttribute(): ?array
+    {
+        if (!$this->lokasi_posko) {
+            return null;
+        }
+
+        $list = self::getPoskoTransitList();
+
+        return $list[$this->lokasi_posko] ?? [
+            'nama' => $this->lokasi_posko,
+            'alamat' => 'Titik Posko Transit PojokBerbagi',
+            'jam_operasional' => 'Senin – Sabtu, 08.00 – 16.00 WIB',
+            'kontak' => '-',
+
         ];
     }
 

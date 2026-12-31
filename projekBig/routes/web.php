@@ -3,10 +3,12 @@
 use App\Http\Controllers\Admin\AdminClaimController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DistributionController;
 use App\Http\Controllers\DonationItemController;
 use App\Http\Controllers\ItemClaimController;
+use App\Http\Controllers\FaqController;
 use App\Http\Controllers\KatalogController;
 use App\Models\DonationItem;
 use Illuminate\Support\Facades\Auth;
@@ -44,6 +46,14 @@ Route::get('/', function () {
 
 // F-02: Katalog Barang Edukasi
 Route::get('/katalog', [KatalogController::class, 'index'])->name('katalog.index');
+
+// F-11 (PBI-031, PBI-032, PBI-033): Halaman FAQ, Lokasi Posko Transit & Kontak Bantuan
+Route::get('/faq', [FaqController::class, 'index'])->name('faq.index');
+Route::get('/posko-transit', fn () => redirect()->to(route('faq.index') . '#lokasi-posko'))->name('transit-posts.index');
+Route::get('/kontak', fn () => redirect()->to(route('faq.index') . '#form-kontak'))->name('contact.index');
+Route::post('/kontak', [ContactMessageController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('contact.store');
 
 // Guest Authentication Routes
 Route::middleware('guest')->group(function () {

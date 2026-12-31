@@ -110,7 +110,7 @@
                     </h1>
 
                     <!-- Key Details Grid -->
-                    <div class="grid grid-cols-2 gap-4 p-4 rounded-xl bg-paper border border-stone-200 mb-6">
+                    <div class="grid grid-cols-2 gap-4 p-4 rounded-xl bg-paper border border-stone-200 mb-5">
                         <div>
                             <div class="text-[11px] text-warm uppercase tracking-wider font-semibold">Sisa Kuota Tersedia</div>
                             <div class="font-display text-2xl text-forest mt-0.5">
@@ -126,6 +126,34 @@
                             <div class="text-[11px] text-warm uppercase tracking-wider font-semibold">Tanggal Diposting</div>
                             <div class="text-sm font-semibold text-ink mt-1.5">
                                 {{ $item->created_at ? $item->created_at->format('d M Y, H:i') : '-' }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PBI-003: Informasi Lokasi Posko Transit & Jadwal Penyerahan -->
+                    <div class="p-4 rounded-xl bg-cream/60 border border-stone-200 mb-6 space-y-3">
+                        <div class="text-[11px] font-semibold text-ochre uppercase tracking-[.14em]">
+                            Lokasi Posko Transit &amp; Jadwal Penyerahan
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div class="p-3 rounded-lg bg-white border border-stone-200/80">
+                                <div class="text-[10px] font-semibold uppercase tracking-wider text-warm mb-1">Titik Posko Transit</div>
+                                <div class="font-semibold text-ink text-sm">
+                                    {{ $item->lokasi_posko ?? 'Belum ditentukan' }}
+                                </div>
+                                @if ($item->posko_detail)
+                                    <div class="text-[11px] text-warm mt-0.5">{{ $item->posko_detail['alamat'] }}</div>
+                                    <div class="text-[11px] text-forest font-medium mt-0.5">{{ $item->posko_detail['jam_operasional'] }}</div>
+                                @endif
+                            </div>
+                            <div class="p-3 rounded-lg bg-white border border-stone-200/80">
+                                <div class="text-[10px] font-semibold uppercase tracking-wider text-warm mb-1">Jadwal Penyerahan</div>
+                                <div class="font-semibold text-ink text-sm">
+                                    {{ $item->tanggal_penyerahan ? $item->tanggal_penyerahan->format('d M Y') : 'Belum dijadwalkan' }}
+                                </div>
+                                <div class="text-[11px] text-warm mt-0.5">
+                                    Rencana serah terima barang donasi ke petugas posko transit.
+                                </div>
                             </div>
                         </div>
                     </div>

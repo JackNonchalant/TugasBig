@@ -19,7 +19,7 @@
             <h1 class="font-display text-3xl sm:text-4xl tracking-tight text-ink">
                 Dashboard manajemen <em class="text-ochre">sistem.</em>
             </h1>
-            <p class="text-sm text-warm mt-1.5">Pantau seluruh aktivitas donasi, penyaluran, dan akun pengguna PojokBerbagi.</p>
+            <p class="text-sm text-warm mt-1.5">Pantau seluruh aktivitas donasi, permohonan klaim, penyaluran, dan akun pengguna PojokBerbagi.</p>
         </div>
         <div class="text-xs font-medium text-warm bg-white border border-stone-200 px-3.5 py-2 rounded-xl self-start sm:self-auto">
             {{ now()->isoFormat('dddd, D MMMM YYYY') }}
@@ -57,7 +57,39 @@
         </div>
     </div>
 
-    {{-- Baris 2: Pengguna --}}
+    {{-- Baris 2: Permohonan Klaim (PBI-022, PBI-023, PBI-024) --}}
+    <div class="rise" style="--d:90ms">
+        <div class="flex items-center justify-between mb-3">
+            <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-warm">Permohonan Klaim</p>
+            <a href="{{ route('admin.claims.index') }}" class="text-xs font-semibold text-forest hover:text-ochre transition-colors">
+                Buka Panel Verifikasi →
+            </a>
+        </div>
+        <div class="bg-white rounded-2xl border border-stone-200 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-stone-200">
+            <div class="p-5 sm:p-6">
+                <div class="text-[11px] font-semibold text-warm uppercase tracking-[.12em]">Total Klaim</div>
+                <div class="font-display text-4xl text-ink mt-2 leading-none">{{ $stats['total_claims'] ?? 0 }}</div>
+                <div class="text-xs text-warm mt-1.5">Semua pengajuan masuk</div>
+            </div>
+            <div class="p-5 sm:p-6 border-l border-stone-200 lg:border-l-0">
+                <div class="text-[11px] font-semibold text-ochre uppercase tracking-[.12em]">Menunggu Verifikasi</div>
+                <div class="font-display text-4xl text-ochre mt-2 leading-none">{{ $stats['claims_menunggu'] ?? 0 }}</div>
+                <div class="text-xs text-warm mt-1.5">Kuota sedang dikunci</div>
+            </div>
+            <div class="p-5 sm:p-6">
+                <div class="text-[11px] font-semibold text-forest uppercase tracking-[.12em]">Disetujui</div>
+                <div class="font-display text-4xl text-forest mt-2 leading-none">{{ $stats['claims_disetujui'] ?? 0 }}</div>
+                <div class="text-xs text-warm mt-1.5">Siap disalurkan</div>
+            </div>
+            <div class="p-5 sm:p-6 border-l border-stone-200 lg:border-l-0">
+                <div class="text-[11px] font-semibold text-red-700 uppercase tracking-[.12em]">Ditolak</div>
+                <div class="font-display text-4xl text-red-700 mt-2 leading-none">{{ $stats['claims_ditolak'] ?? 0 }}</div>
+                <div class="text-xs text-warm mt-1.5">Kuota dikembalikan</div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Baris 3: Pengguna --}}
     <div class="rise" style="--d:120ms">
         <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-warm mb-3">Pengguna Terdaftar</p>
         <div class="bg-white rounded-2xl border border-stone-200 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-stone-200">
@@ -127,7 +159,83 @@
     @endif
 
     {{-- ═══════════════════════════════════════════════════════
-         SECTION 4 ─ PENGGUNA TERDAFTAR TERBARU
+         SECTION 4 ─ PERMOHONAN KLAIM TERBARU (PBI-024)
+    ═══════════════════════════════════════════════════════ --}}
+    <div class="bg-white rounded-2xl border border-stone-200 overflow-hidden reveal">
+        <div class="flex items-center justify-between p-5 sm:p-6 border-b border-stone-200">
+            <div>
+                <h2 class="font-display text-2xl text-ink">Permohonan Klaim Terbaru</h2>
+                <p class="text-xs text-warm mt-0.5">Prioritas antrean verifikasi permohonan & catatan urgensi penerima manfaat</p>
+            </div>
+            <a href="{{ route('admin.claims.index') }}"
+               class="group inline-flex items-center gap-1 text-xs font-semibold text-forest hover:text-ochre transition-colors">
+                Kelola Semua
+                <svg class="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg>
+            </a>
+        </div>
+        @if (!isset($recentClaims) || $recentClaims->isEmpty())
+            <div class="p-10 text-center text-sm text-warm">Belum ada permohonan klaim masuk.</div>
+        @else
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-warm">
+                    <thead class="bg-paper text-warm uppercase text-[11px] font-semibold tracking-[.12em] border-b border-stone-200">
+                        <tr>
+                            <th class="px-6 py-4">No. Permohonan</th>
+                            <th class="px-6 py-4">Barang</th>
+                            <th class="px-6 py-4">Penerima</th>
+                            <th class="px-6 py-4">Catatan Kebutuhan</th>
+                            <th class="px-6 py-4">Status</th>
+                            <th class="px-6 py-4 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-stone-100">
+                        @foreach ($recentClaims as $claim)
+                            <tr class="hover:bg-paper/60 transition-colors">
+                                <td class="px-6 py-4 font-mono text-xs font-semibold text-ink whitespace-nowrap">
+                                    {{ $claim->nomor_permohonan }}
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="font-semibold text-ink">{{ $claim->donationItem->nama_barang ?? '-' }}</div>
+                                    <div class="text-[11px] text-stone-400">{{ $claim->jumlah_diklaim }} unit</div>
+                                </td>
+                                <td class="px-6 py-4 text-xs">
+                                    <div class="font-semibold text-ink">{{ $claim->beneficiary->name ?? '-' }}</div>
+                                </td>
+                                <td class="px-6 py-4 max-w-xs text-xs text-ink">
+                                    {{ $claim->catatan_kebutuhan ? \Illuminate\Support\Str::limit($claim->catatan_kebutuhan, 65) : '-' }}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    @if ($claim->isPending())
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-ochre animate-pulse"></span>
+                                            Menunggu Verifikasi
+                                        </span>
+                                    @elseif ($claim->isApproved())
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-forest border border-forest/20">
+                                            Disetujui
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-red-50 text-red-800 border border-red-200">
+                                            Ditolak
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4 text-right whitespace-nowrap">
+                                    <a href="{{ route('admin.claims.show', $claim->id) }}"
+                                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-paper bg-forest hover:bg-forest-soft transition-colors">
+                                        {{ $claim->isPending() ? 'Periksa' : 'Detail' }}
+                                    </a>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </div>
+
+    {{-- ═══════════════════════════════════════════════════════
+         SECTION 5 ─ PENGGUNA TERDAFTAR TERBARU
     ═══════════════════════════════════════════════════════ --}}
     <div class="bg-white rounded-2xl border border-stone-200 overflow-hidden reveal">
         <div class="flex items-center justify-between p-5 sm:p-6 border-b border-stone-200">
@@ -172,7 +280,7 @@
     </div>
 
     {{-- ═══════════════════════════════════════════════════════
-         SECTION 5 ─ BARANG DONASI TERBARU
+         SECTION 6 ─ BARANG DONASI TERBARU
     ═══════════════════════════════════════════════════════ --}}
     <div class="bg-white rounded-2xl border border-stone-200 overflow-hidden reveal">
         <div class="flex items-center justify-between p-5 sm:p-6 border-b border-stone-200">
@@ -238,7 +346,12 @@
                                         {{ $item->kondisi }}
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 font-semibold text-ink">{{ $item->jumlah }}</td>
+                                <td class="px-6 py-4 font-semibold text-ink">
+                                    {{ $item->jumlah }}
+                                    @if ($item->jumlah_dikunci > 0)
+                                        <span class="block text-[10px] font-normal text-amber-700">{{ $item->jumlah_dikunci }} dikunci</span>
+                                    @endif
+                                </td>
                                 <td class="px-6 py-4">
                                     @if ($item->status === 'Menunggu Verifikasi Transit')
                                         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
@@ -290,21 +403,37 @@
     </div>
 
     {{-- ═══════════════════════════════════════════════════════
-         SECTION 6 ─ QUICK ACTION CARDS
+         SECTION 7 ─ QUICK ACTION CARDS
     ═══════════════════════════════════════════════════════ --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 reveal">
-        <a href="{{ route('admin.users.index') }}"
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 reveal">
+        <a href="{{ route('admin.claims.index', ['status' => \App\Models\ItemClaim::STATUS_MENUNGGU]) }}"
            class="flex items-center gap-4 bg-forest hover:bg-forest-soft text-paper rounded-2xl p-6 transition duration-300 active:scale-[.99] group">
             <div class="w-11 h-11 rounded-xl bg-paper/10 border border-paper/15 flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5 text-[#f0a974]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </div>
+            <div>
+                <div class="font-display text-2xl leading-tight">Verifikasi Klaim</div>
+                <div class="text-xs text-paper/70 mt-0.5">{{ $stats['claims_menunggu'] ?? 0 }} permohonan menunggu</div>
+            </div>
+            <svg class="w-4 h-4 ml-auto opacity-70 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/>
+            </svg>
+        </a>
+
+        <a href="{{ route('admin.users.index') }}"
+           class="flex items-center gap-4 bg-white hover:bg-cream/70 text-ink border border-stone-200 hover:border-forest/40 rounded-2xl p-6 transition duration-300 active:scale-[.99] group">
+            <div class="w-11 h-11 rounded-xl bg-emerald-50 border border-forest/15 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5 text-forest" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
                 </svg>
             </div>
             <div>
                 <div class="font-display text-2xl leading-tight">Kelola Pengguna</div>
-                <div class="text-xs text-paper/70 mt-0.5">Cari, filter, suspend, atau aktifkan kembali akun</div>
+                <div class="text-xs text-warm mt-0.5">Cari, filter, suspend, atau aktifkan kembali akun</div>
             </div>
-            <svg class="w-4 h-4 ml-auto opacity-70 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg class="w-4 h-4 ml-auto text-warm group-hover:text-forest group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/>
             </svg>
         </a>
