@@ -118,26 +118,43 @@
                         <!-- Footer Kartu -->
                         <div class="mt-4 pt-4 border-t border-stone-200/80">
                             <div class="flex items-center justify-between text-xs text-warm mb-3">
-                                <span class="truncate max-w-[60%]" title="{{ $item->donor->name ?? 'Donatur' }}">
+                                <span class="truncate max-w-[55%]" title="{{ $item->donor->name ?? 'Donatur' }}">
                                     Oleh: <strong class="text-ink">{{ $item->donor->name ?? 'Donatur' }}</strong>
                                 </span>
-                                <span class="font-semibold text-forest bg-cream px-2 py-0.5 rounded-md border border-stone-200">
-                                    Stok: {{ $item->jumlah }}
+                                <span class="font-semibold text-forest bg-cream px-2 py-0.5 rounded-md border border-stone-200"
+                                      title="Total: {{ $item->jumlah }} unit | Dikunci: {{ $item->jumlah_dikunci }} unit">
+                                    Sisa: {{ $item->sisa_kuota }}
                                 </span>
                             </div>
 
                             @auth
-                                <a href="{{ route('items.show', $item->id) }}"
-                                   class="group/btn w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold text-paper bg-forest hover:bg-forest-soft transition duration-300 active:scale-95">
-                                    Lihat Detail Barang
-                                    <svg class="w-3.5 h-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
-                                    </svg>
-                                </a>
+                                @if (auth()->user()->isBeneficiary() && $item->isClaimable())
+                                    <div class="flex flex-col gap-2">
+                                        <a href="{{ route('claims.create', $item->id) }}"
+                                           class="group/btn w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold text-paper bg-forest hover:bg-forest-soft transition duration-300 active:scale-95">
+                                            Ajukan Klaim
+                                            <svg class="w-3.5 h-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
+                                            </svg>
+                                        </a>
+                                        <a href="{{ route('items.show', $item->id) }}"
+                                           class="w-full inline-flex items-center justify-center px-4 py-2 rounded-xl text-xs font-semibold text-forest bg-paper hover:bg-cream border border-stone-300 transition duration-300">
+                                            Lihat Detail Barang
+                                        </a>
+                                    </div>
+                                @else
+                                    <a href="{{ route('items.show', $item->id) }}"
+                                       class="group/btn w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold text-paper bg-forest hover:bg-forest-soft transition duration-300 active:scale-95">
+                                        Lihat Detail Barang
+                                        <svg class="w-3.5 h-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
+                                        </svg>
+                                    </a>
+                                @endif
                             @else
                                 <a href="{{ route('login') }}"
                                    class="group/btn w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold text-forest bg-paper hover:bg-cream border border-stone-300 transition duration-300 active:scale-95">
-                                    Masuk untuk Lihat Detail
+                                    Masuk untuk Klaim & Detail
                                     <svg class="w-3.5 h-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
                                     </svg>

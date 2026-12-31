@@ -316,16 +316,16 @@
                     Tiga langkah, <em class="text-ochre">satu rantai</em> kepercayaan.
                 </h2>
                 <p class="mt-6 max-w-md text-[16px] leading-relaxed text-warm">
-                    Donatur tidak perlu mencari penerima, penerima tidak perlu bertanya ke mana barang itu berasal. Tim Posko Transit berada di tengah untuk memastikan semuanya tepat.
+                    Dari rak buku di rumah hingga ke meja belajar siswa yang membutuhkan—setiap tahapan tercatat transparan dan diverifikasi langsung oleh Tim Posko Transit.
                 </p>
             </div>
         </div>
 
         <ol class="lg:col-span-7">
             @foreach ([
-                ['01', 'Donatur mengunggah barang', 'Foto, kondisi, dan jumlah barang dicatat lewat satu formulir singkat. Tidak perlu tahu siapa yang akan menerimanya.', 'Donatur'],
-                ['02', 'Posko memeriksa kelayakan', 'Tim Posko Transit mengecek setiap barang sebelum masuk katalog. Barang yang tidak layak pakai tidak akan disalurkan.', 'Tim Posko Transit'],
-                ['03', 'Tiba dengan bukti serah terima', 'Barang disalurkan kepada penerima manfaat. Statusnya bisa dipantau, dan foto serah terima tersimpan sebagai bukti.', 'Penerima manfaat'],
+                ['01', 'Catat barang & pilih posko', 'Unggah foto, kondisi, dan jumlah perlengkapan belajar, lalu pilih titik lokasi Posko Transit serta jadwal penyerahannya', 'Donatur'],
+                ['02', 'Verifikasi kelayakan fisik', 'Tim Posko Transit memeriksa kondisi setiap barang yang masuk. Hanya barang yang layak pakai yang disetujui tampil di katalog publik', 'Tim Posko Transit'],
+                ['03', 'Telusuri katalog & terima bantuan', 'Penerima manfaat memilih barang tersedia di katalog, mengajukan kebutuhan, dan menerima penyaluran lengkap dengan bukti serah terima', 'Penerima manfaat'],
             ] as $i => [$no, $judul, $isi, $tag])
                 <li class="reveal group grid grid-cols-[auto_1fr] gap-x-6 border-t border-stone-300 py-9 first:border-t-0 first:pt-0 lg:gap-x-10" style="--d:{{ $i * 110 }}ms">
                     <span class="font-display text-[3.2rem] leading-none text-ochre/90 transition-transform duration-500 ease-out group-hover:-translate-y-1 lg:text-[4rem]">{{ $no }}</span>

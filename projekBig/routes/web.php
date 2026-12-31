@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminClaimController;
+use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DistributionController;
 use App\Http\Controllers\DonationItemController;
+use App\Http\Controllers\ItemClaimController;
 use App\Http\Controllers\KatalogController;
-use App\Http\Controllers\Admin\AdminUserController;
 use App\Models\DonationItem;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -78,6 +80,18 @@ Route::middleware(['auth', 'account.active'])->group(function () {
     // Beneficiary Specific Routes
     Route::middleware('role:beneficiary')->group(function () {
         Route::get('/beneficiary/dashboard', [DashboardController::class, 'beneficiary'])->name('beneficiary.dashboard');
+
+        // Pengajuan Permohonan Klaim Barang (PBI-022, PBI-023, PBI-024)
+        Route::get('/items/{id}/klaim', [ItemClaimController::class, 'create'])
+            ->whereNumber('id')
+            ->name('claims.create');
+        Route::post('/items/{id}/klaim', [ItemClaimController::class, 'store'])
+            ->whereNumber('id')
+            ->name('claims.store');
+        Route::get('/claims', [ItemClaimController::class, 'index'])->name('claims.index');
+        Route::get('/claims/{claim}', [ItemClaimController::class, 'show'])
+            ->whereNumber('claim')
+            ->name('claims.show');
     });
 
     // Admin Specific Routes
@@ -88,7 +102,14 @@ Route::middleware(['auth', 'account.active'])->group(function () {
         Route::patch('/admin/items/{id}/verify', [DonationItemController::class, 'verify'])
             ->whereNumber('id')
             ->name('admin.items.verify');
-            
+
+        // Panel Verifikasi Permohonan Klaim oleh Tim Posko Transit (PBI-022, PBI-023, PBI-024)
+        Route::prefix('admin/claims')->name('admin.claims.')->group(function () {
+            Route::get('/', [AdminClaimController::class, 'index'])->name('index');
+            Route::get('/{id}', [AdminClaimController::class, 'show'])->whereNumber('id')->name('show');
+            Route::patch('/{id}/verify', [AdminClaimController::class, 'verify'])->whereNumber('id')->name('verify');
+        });
+
         // Kelola Pengguna (PBI-016, PBI-017, PBI-018)
         Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users.index');
         Route::patch('/admin/users/{user}/suspend', [AdminUserController::class, 'suspend'])->name('admin.users.suspend');
@@ -106,6 +127,11 @@ Route::middleware(['auth', 'account.active'])->group(function () {
             Route::delete('/{id}/proofs/{proofId}', [DistributionController::class, 'deleteProof']) ->name('delete-proof');
         });
     });
+
+    // Akses privat berkas bukti kebutuhan (khusus pemilik klaim & admin Posko Transit)
+    Route::get('/claims/{claim}/dokumen', [ItemClaimController::class, 'document'])
+        ->whereNumber('claim')
+        ->name('claims.document');
 
     // Notifikasi (semua role yang sudah login)
     Route::get('/notifications', [DistributionController::class, 'notifications'])->name('notifications.index');

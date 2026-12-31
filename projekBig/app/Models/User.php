@@ -39,6 +39,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Get item claims submitted by this beneficiary.
+     */
+    public function itemClaims()
+    {
+        return $this->hasMany(ItemClaim::class, 'beneficiary_id');
+    }
+    
+    /**
      * Get notifications for this user.
      */
     public function notifications()

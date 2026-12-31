@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Distribution;
 use App\Models\DonationItem;
+use App\Models\ItemClaim;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -27,22 +28,27 @@ class DashboardController extends Controller
     }
 
     /**
-     * Beneficiary Dashboard: available items catalog.
+     * Beneficiary Dashboard: available items catalog & claim summary.
      */
     public function beneficiary(): View
     {
-        $items = DonationItem::where('status', 'tersedia')
-            ->where('jumlah', '>', 0)
+        $items = DonationItem::whereIn('status', ['tersedia', 'Tersedia'])
+            ->whereColumn('jumlah_dikunci', '<', 'jumlah')
             ->with('donor')
             ->latest()
             ->orderByDesc('id')
             ->paginate(12);
 
-        return view('dashboards.beneficiary', compact('items'));
+        $myClaimsCount = ItemClaim::where('beneficiary_id', Auth::id())->count();
+        $myPendingClaimsCount = ItemClaim::where('beneficiary_id', Auth::id())
+            ->where('status', ItemClaim::STATUS_MENUNGGU)
+            ->count();
+
+        return view('dashboards.beneficiary', compact('items', 'myClaimsCount', 'myPendingClaimsCount'));
     }
 
     /**
-     * Admin Dashboard: unified view — stats, users, distributions, items.
+     * Admin Dashboard: unified view — stats, claims, users, distributions, items.
      */
     public function admin(): View
     {
@@ -65,7 +71,20 @@ class DashboardController extends Controller
             'distributions_menunggu'    => Distribution::where('status', 'Menunggu Penyaluran')->count(),
             'distributions_proses'      => Distribution::where('status', 'Dalam Proses Penyaluran')->count(),
             'distributions_selesai'     => Distribution::where('status', 'Disalurkan')->count(),
+
+            // Permohonan Klaim (PBI-022, PBI-023, PBI-024)
+            'total_claims'              => ItemClaim::count(),
+            'claims_menunggu'           => ItemClaim::where('status', ItemClaim::STATUS_MENUNGGU)->count(),
+            'claims_disetujui'          => ItemClaim::where('status', ItemClaim::STATUS_DISETUJUI)->count(),
+            'claims_ditolak'            => ItemClaim::where('status', ItemClaim::STATUS_DITOLAK)->count(),
         ];
+
+        // ── Permohonan Klaim Terbaru (5) ──────────────────────────────
+        $recentClaims = ItemClaim::with(['donationItem', 'beneficiary'])
+            ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [ItemClaim::STATUS_MENUNGGU])
+            ->latest()
+            ->take(5)
+            ->get();
 
         // ── Barang Donasi terbaru (5) ─────────────────────────────────
         $recentItems = DonationItem::with('donor')
@@ -94,6 +113,7 @@ class DashboardController extends Controller
 
         return view('dashboards.admin', compact(
             'stats',
+            'recentClaims',
             'recentItems',
             'recentDistributions',
             'recentUsers',

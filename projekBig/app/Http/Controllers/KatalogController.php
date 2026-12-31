@@ -16,20 +16,21 @@ class KatalogController extends Controller
         $loadError = null;
 
         try {
-            // Hanya mengambil barang yang telah disetujui (Tersedia) dan memiliki stok > 0
+            // Hanya mengambil barang tersedia yang masih memiliki sisa kuota (jumlah_dikunci < jumlah)
             $baseQuery = DonationItem::whereIn('status', ['tersedia', 'Tersedia'])
-                ->where('jumlah', '>', 0);
+                ->whereColumn('jumlah_dikunci', '<', 'jumlah');
 
             $latestStamp = (clone $baseQuery)->max('updated_at');
             $latestId = (clone $baseQuery)->max('id');
             $totalActive = (clone $baseQuery)->count();
-            $cacheKey = 'katalog_edukasi_p' . $page . '_' . md5($totalActive . '_' . $latestId . '_' . $latestStamp);
+            $totalLocked = (int) (clone $baseQuery)->sum('jumlah_dikunci');
+            $cacheKey = 'katalog_edukasi_p' . $page . '_' . md5($totalActive . '_' . $latestId . '_' . $latestStamp . '_' . $totalLocked);
 
             // Caching katalog + pagination maksimal 12 item per halaman (PBI-004, PBI-005, PBI-006)
             $items = Cache::remember($cacheKey, now()->addMinutes(10), function () {
                 return DonationItem::with('donor')
                     ->whereIn('status', ['tersedia', 'Tersedia'])
-                    ->where('jumlah', '>', 0)
+                    ->whereColumn('jumlah_dikunci', '<', 'jumlah')
                     ->latest()
                     ->orderByDesc('id')
                     ->paginate(12);

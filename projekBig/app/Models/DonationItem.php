@@ -18,6 +18,7 @@ class DonationItem extends Model
         'deskripsi',
         'kondisi',
         'jumlah',
+        'jumlah_dikunci',
         'foto',
         'lokasi_posko',
         'jadwal_penyerahan',
@@ -28,6 +29,7 @@ class DonationItem extends Model
     {
         return [
             'jumlah' => 'integer',
+            'jumlah_dikunci' => 'integer',
             'jadwal_penyerahan' => 'date',
         ];
     }
@@ -68,6 +70,30 @@ class DonationItem extends Model
     public function latestDistribution()
     {
         return $this->hasOne(Distribution::class, 'donation_item_id')->latestOfMany();
+    }
+
+    /**
+     * Relasi ke permohonan klaim dari penerima manfaat.
+     */
+    public function claims()
+    {
+        return $this->hasMany(ItemClaim::class, 'donation_item_id');
+    }
+
+    /**
+     * Sisa kuota yang belum dikunci oleh permohonan klaim aktif.
+     */
+    public function getSisaKuotaAttribute(): int
+    {
+        return max(0, (int) $this->jumlah - (int) $this->jumlah_dikunci);
+    }
+
+    /**
+     * Cek apakah barang masih bisa diklaim oleh penerima manfaat.
+     */
+    public function isClaimable(): bool
+    {
+        return $this->status === 'tersedia' && $this->sisa_kuota > 0;
     }
 
     /**
