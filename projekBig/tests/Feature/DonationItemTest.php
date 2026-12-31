@@ -44,11 +44,14 @@ class DonationItemTest extends TestCase
         ]);
     }
 
-    public function test_donor_can_view_item_creation_form(): void
+    public function test_donor_can_view_item_creation_form_with_posko_list(): void
     {
         $response = $this->actingAs($this->donor)->get('/items/create');
         $response->assertStatus(200);
         $response->assertSee('Posting Barang Donasi Pendidikan');
+        $response->assertSee('Posko Transit Pusat');
+        $response->assertSee('Posko Transit Sektor Utara');
+        $response->assertSee('Tanggal Penyerahan ke Posko Transit');
     }
 
     public function test_beneficiary_cannot_access_item_creation_form(): void
@@ -58,35 +61,39 @@ class DonationItemTest extends TestCase
     }
 
     /**
-     * Pengujian 8 & 9: Donatur dapat mengisi dan mengirim form posting barang,
-     * serta data tersimpan di database.
+     * Pengujian 8 & 9 & PBI-003: Donatur dapat mengisi dan mengirim form posting barang
+     * beserta lokasi posko transit dan tanggal penyerahan, serta data tersimpan di database.
      */
     public function test_donor_can_post_donation_item_and_persisted_in_database(): void
     {
+        $tanggalPenyerahan = now()->addDays(2)->toDateString();
+
         $itemData = [
             'nama_barang' => 'Kamus Lengkap Bahasa Indonesia',
             'kategori' => 'Buku Pelajaran & Referensi',
             'deskripsi' => 'Kamus edisi terbaru, kondisi sangat terawat dan siap pakai.',
             'kondisi' => 'Sangat Baik',
             'jumlah' => 3,
+            'lokasi_posko' => 'Posko Transit Pusat',
+            'tanggal_penyerahan' => $tanggalPenyerahan,
         ];
 
         $response = $this->actingAs($this->donor)->post('/items', $itemData);
 
-        // Data barang berhasil tersimpan di database
         $this->assertDatabaseHas('donation_items', [
             'user_id' => $this->donor->id,
             'nama_barang' => 'Kamus Lengkap Bahasa Indonesia',
             'kategori' => 'Buku Pelajaran & Referensi',
             'kondisi' => 'Sangat Baik',
             'jumlah' => 3,
+            'lokasi_posko' => 'Posko Transit Pusat',
             'status' => 'Menunggu Verifikasi Transit',
         ]);
 
         $item = DonationItem::where('nama_barang', 'Kamus Lengkap Bahasa Indonesia')->first();
         $this->assertNotNull($item);
+        $this->assertEquals($tanggalPenyerahan, $item->tanggal_penyerahan->toDateString());
 
-        // Diarahkan ke halaman detail barang
         $response->assertRedirect(route('items.show', $item->id));
         $response->assertSessionHas('success');
     }
@@ -98,7 +105,8 @@ class DonationItemTest extends TestCase
     {
         Storage::fake('public');
 
-        $file = UploadedFile::fake()->image('buku_tematik.jpg', 600, 600);
+        $jpegContent = base64_decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=');
+        $file = UploadedFile::fake()->createWithContent('buku_tematik.jpg', $jpegContent);
 
         $response = $this->actingAs($this->donor)->post('/items', [
             'nama_barang' => 'Buku Tematik SD Kelas 1',
@@ -106,6 +114,8 @@ class DonationItemTest extends TestCase
             'deskripsi' => 'Buku kurikulum merdeka SD kelas 1 lengkap.',
             'kondisi' => 'Baru',
             'jumlah' => 5,
+            'lokasi_posko' => 'Posko Transit Sektor Utara',
+            'tanggal_penyerahan' => now()->addDay()->toDateString(),
             'foto' => $file,
         ]);
 
@@ -113,16 +123,18 @@ class DonationItemTest extends TestCase
         $this->assertNotNull($item);
         $this->assertNotNull($item->foto);
 
-        // Assert file exists in storage disk
         Storage::disk('public')->assertExists($item->foto);
         $response->assertRedirect(route('items.show', $item->id));
     }
 
     /**
-     * Pengujian 11: Detail barang berhasil menampilkan data sesuai ID.
+     * Pengujian 11 & PBI-003 Acceptance Criteria 2:
+     * Detail barang berhasil menampilkan data beserta lokasi posko dan jadwal penyerahan.
      */
-    public function test_item_detail_displays_correct_data_by_id(): void
+    public function test_item_detail_displays_correct_data_including_lokasi_and_jadwal(): void
     {
+        $tanggal = now()->addDays(3);
+
         $item = DonationItem::create([
             'user_id' => $this->donor->id,
             'nama_barang' => 'Atlas Dunia Indonesia & Mancanegara',
@@ -130,6 +142,8 @@ class DonationItemTest extends TestCase
             'deskripsi' => 'Atlas edisi terbaru warna-warni untuk pelajaran Geografi.',
             'kondisi' => 'Sangat Baik',
             'jumlah' => 2,
+            'lokasi_posko' => 'Posko Transit Sektor Selatan',
+            'tanggal_penyerahan' => $tanggal->toDateString(),
             'status' => 'tersedia',
         ]);
 
@@ -140,6 +154,9 @@ class DonationItemTest extends TestCase
         $response->assertSee('Buku Pelajaran & Referensi');
         $response->assertSee('Sangat Baik');
         $response->assertSee('Donatur Test');
+        $response->assertSee('Posko Transit Sektor Selatan');
+        $response->assertSee('Jl. Taman Belajar No. 8, Kompleks Balai Warga');
+        $response->assertSee($tanggal->format('d M Y'));
     }
 
     public function test_item_detail_returns_404_when_item_does_not_exist(): void
@@ -158,18 +175,32 @@ class DonationItemTest extends TestCase
             'deskripsi',
             'kondisi',
             'jumlah',
+            'lokasi_posko',
+            'tanggal_penyerahan',
         ]);
     }
 
     /**
-     * Acceptance Criteria:
-     * 1. Tetapkan status awal posting menjadi "Menunggu Verifikasi Transit".
-     * 2. Uji penyimpanan data ke database.
-     * 3. Uji validasi field wajib berdasarkan Acceptance Criteria.
+     * PBI-003 Technical Task 5:
+     * Validasi tanggal penyerahan (tidak boleh masa lalu) dan pilihan lokasi posko (harus valid).
      */
+    public function test_validation_rejects_invalid_lokasi_posko_and_past_tanggal_penyerahan(): void
+    {
+        $response = $this->actingAs($this->donor)->post('/items', [
+            'nama_barang' => 'Paket Buku Cerita',
+            'kategori' => 'Buku Pelajaran & Referensi',
+            'deskripsi' => 'Buku cerita anak layak baca.',
+            'kondisi' => 'Sangat Baik',
+            'jumlah' => 2,
+            'lokasi_posko' => 'Posko Tidak Terdaftar',
+            'tanggal_penyerahan' => now()->subDay()->toDateString(),
+        ]);
+
+        $response->assertSessionHasErrors(['lokasi_posko', 'tanggal_penyerahan']);
+    }
+
     public function test_initial_status_is_menunggu_verifikasi_transit_and_validates_required_fields(): void
     {
-        // 1. Uji validasi field wajib
         $emptyResponse = $this->actingAs($this->donor)->post('/items', []);
         $emptyResponse->assertSessionHasErrors([
             'nama_barang',
@@ -177,36 +208,40 @@ class DonationItemTest extends TestCase
             'deskripsi',
             'kondisi',
             'jumlah',
+            'lokasi_posko',
+            'tanggal_penyerahan',
         ]);
 
-        // 2. Uji validasi nilai tidak valid (jumlah < 1, kondisi tidak valid)
         $invalidResponse = $this->actingAs($this->donor)->post('/items', [
             'nama_barang' => 'Buku Matematika',
             'kategori' => 'Buku Pelajaran & Referensi',
             'deskripsi' => 'Buku bagus',
             'kondisi' => 'Kondisi Rusak',
             'jumlah' => 0,
+            'lokasi_posko' => 'Posko Transit Pusat',
+            'tanggal_penyerahan' => now()->toDateString(),
         ]);
         $invalidResponse->assertSessionHasErrors(['kondisi', 'jumlah']);
 
-        // 3. Uji penyimpanan data lengkap: pastikan status awal otomatis "Menunggu Verifikasi Transit"
         $validData = [
             'nama_barang' => 'Ensiklopedia Sains Anak Bergambar',
             'kategori' => 'Buku Pelajaran & Referensi',
             'deskripsi' => '1 set ensiklopedia sains lengkap 5 jilid kondisi sangat bagus.',
             'kondisi' => 'Sangat Baik',
             'jumlah' => 1,
+            'lokasi_posko' => 'Posko Transit Sektor Timur',
+            'tanggal_penyerahan' => now()->addDays(2)->toDateString(),
         ];
 
         $storeResponse = $this->actingAs($this->donor)->post('/items', $validData);
 
-        // Pastikan tersimpan dengan status 'Menunggu Verifikasi Transit'
         $this->assertDatabaseHas('donation_items', [
             'user_id' => $this->donor->id,
             'nama_barang' => 'Ensiklopedia Sains Anak Bergambar',
             'kategori' => 'Buku Pelajaran & Referensi',
             'kondisi' => 'Sangat Baik',
             'jumlah' => 1,
+            'lokasi_posko' => 'Posko Transit Sektor Timur',
             'status' => 'Menunggu Verifikasi Transit',
         ]);
 

@@ -123,6 +123,7 @@
             <a href="#cara-kerja" class="transition-colors hover:text-forest">Cara kerja</a>
             <a href="#barang" class="transition-colors hover:text-forest">Barang tersedia</a>
             <a href="{{ $katalog }}" class="transition-colors hover:text-forest">Katalog</a>
+            <a href="{{ route('faq.index') }}" class="transition-colors hover:text-forest">FAQ &amp; Kontak</a>
         </nav>
 
         <div class="hidden items-center gap-3 md:flex">
@@ -149,6 +150,7 @@
             <a href="#cara-kerja" class="rounded-lg px-2 py-2.5 hover:bg-stone-100">Cara kerja</a>
             <a href="#barang" class="rounded-lg px-2 py-2.5 hover:bg-stone-100">Barang tersedia</a>
             <a href="{{ $katalog }}" class="rounded-lg px-2 py-2.5 hover:bg-stone-100">Katalog</a>
+            <a href="{{ route('faq.index') }}" class="rounded-lg px-2 py-2.5 hover:bg-stone-100">FAQ &amp; Kontak</a>
             <div class="mt-2 flex gap-2 border-t border-stone-200 pt-4">
                 @if ($user)
                     <a href="{{ $dashboardUrl }}" class="flex-1 rounded-xl bg-forest px-4 py-3 text-center text-sm font-semibold text-paper">Dashboard</a>
@@ -439,6 +441,7 @@
         <nav class="flex flex-wrap gap-x-8 gap-y-3 text-sm font-medium text-warm" aria-label="Footer">
             <a href="#cara-kerja" class="transition-colors hover:text-forest">Cara kerja</a>
             <a href="{{ $katalog }}" class="transition-colors hover:text-forest">Katalog</a>
+            <a href="{{ route('faq.index') }}" class="transition-colors hover:text-forest">FAQ &amp; Kontak</a>
             @unless ($user)
                 <a href="{{ route('login') }}" class="transition-colors hover:text-forest">Masuk</a>
                 <a href="{{ route('register') }}" class="transition-colors hover:text-forest">Daftar</a>

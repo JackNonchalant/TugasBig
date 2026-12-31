@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Distribution;
-use App\Models\DistributionProof;
 use App\Models\DistributionStatusHistory;
 use App\Models\DonationItem;
 use App\Models\Notification;
@@ -18,6 +17,9 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // 0. Seed titik lokasi Posko Transit (PBI-033 • F-11)
+        $this->call(TransitPostSeeder::class);
+
         // 1. Akun Administrator PojokBerbagi
         $admin = User::firstOrCreate(
             ['email' => 'admin@pojokberbagi.id'],
@@ -48,7 +50,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 4. Sample Barang Donasi Pendidikan
+        // 4. Sample Barang Donasi Pendidikan (dilengkapi lokasi_posko & tanggal_penyerahan PBI-003)
         $sampleItems = [
             [
                 'user_id' => $donor->id,
@@ -58,6 +60,8 @@ class DatabaseSeeder extends Seeder
                 'kondisi' => 'Sangat Baik',
                 'jumlah' => 5,
                 'foto' => null,
+                'lokasi_posko' => 'Posko Transit Pusat',
+                'tanggal_penyerahan' => now()->addDays(2)->toDateString(),
                 'status' => 'Menunggu Verifikasi Transit',
             ],
             [
@@ -68,6 +72,8 @@ class DatabaseSeeder extends Seeder
                 'kondisi' => 'Baru',
                 'jumlah' => 3,
                 'foto' => null,
+                'lokasi_posko' => 'Posko Transit Sektor Utara',
+                'tanggal_penyerahan' => now()->addDays(3)->toDateString(),
                 'status' => 'Menunggu Verifikasi Transit',
             ],
             [
@@ -78,6 +84,8 @@ class DatabaseSeeder extends Seeder
                 'kondisi' => 'Layak Pakai',
                 'jumlah' => 2,
                 'foto' => null,
+                'lokasi_posko' => 'Posko Transit Sektor Selatan',
+                'tanggal_penyerahan' => now()->addDay()->toDateString(),
                 'status' => 'tersedia',
             ],
             [
@@ -88,12 +96,14 @@ class DatabaseSeeder extends Seeder
                 'kondisi' => 'Baru',
                 'jumlah' => 10,
                 'foto' => null,
+                'lokasi_posko' => 'Posko Transit Pusat',
+                'tanggal_penyerahan' => now()->addDays(2)->toDateString(),
                 'status' => 'tersedia',
             ],
         ];
 
         foreach ($sampleItems as $item) {
-            DonationItem::firstOrCreate(
+            DonationItem::updateOrCreate(
                 ['nama_barang' => $item['nama_barang'], 'user_id' => $item['user_id']],
                 $item
             );
@@ -111,10 +121,8 @@ class DatabaseSeeder extends Seeder
                 'processed_by' => $admin->id,
             ]);
 
-            // Update status barang
             $kalkulator->update(['status' => 'Dalam Proses Penyaluran']);
 
-            // Histori status
             DistributionStatusHistory::create([
                 'distribution_id' => $dist->id,
                 'status_before' => null,
@@ -132,7 +140,6 @@ class DatabaseSeeder extends Seeder
                 'changed_by' => $admin->id,
             ]);
 
-            // Notifikasi sample
             Notification::create([
                 'user_id' => $donor->id,
                 'title' => 'Barang Donasi Dalam Proses Penyaluran',

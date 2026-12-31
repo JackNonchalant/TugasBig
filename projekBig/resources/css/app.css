@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'leaflet/dist/leaflet.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -88,4 +89,28 @@
     .animate-ping, .animate-pulse {
         animation: none !important;
     }
+}
+
+/* Penyesuaian Peta Interaktif Leaflet (PBI-033) agar menyatu dengan navbar sticky & tema PojokBerbagi */
+.posko-leaflet-map.leaflet-container {
+    z-index: 10;
+    font-family: var(--font-sans);
+    background-color: var(--color-cream);
+}
+
+.posko-leaflet-map .leaflet-popup-content-wrapper {
+    border-radius: 0.875rem;
+    border: 1px solid #e7e5e4;
+    box-shadow: 0 12px 28px -12px rgba(20, 54, 43, 0.25);
+    padding: 0;
+}
+
+.posko-leaflet-map .leaflet-popup-content {
+    margin: 0.875rem 1rem;
+    line-height: 1.45;
+}
+
+.posko-marker-icon {
+    background: transparent;
+    border: none;
 }

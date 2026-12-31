@@ -43,6 +43,10 @@
                        class="transition-colors hover:text-forest {{ request()->routeIs('katalog.*') ? 'text-forest font-semibold' : '' }}">
                         Katalog Barang
                     </a>
+                    <a href="{{ route('faq.index') }}"
+                       class="transition-colors hover:text-forest {{ request()->routeIs('faq.*') ? 'text-forest font-semibold' : '' }}">
+                        FAQ &amp; Kontak
+                    </a>
 
                     @auth
                         @if (auth()->user()->isDonor())
@@ -168,6 +172,7 @@
             <div class="max-w-7xl mx-auto px-5 py-4 flex flex-col gap-1 text-sm font-medium text-ink">
                 <a href="{{ route('home') }}" class="rounded-lg px-3 py-2.5 hover:bg-cream">Beranda</a>
                 <a href="{{ route('katalog.index') }}" class="rounded-lg px-3 py-2.5 hover:bg-cream">Katalog Barang</a>
+                <a href="{{ route('faq.index') }}" class="rounded-lg px-3 py-2.5 hover:bg-cream">FAQ &amp; Kontak</a>
                 @auth
                     @if (auth()->user()->isDonor())
                         <a href="{{ route('donor.dashboard') }}" class="rounded-lg px-3 py-2.5 hover:bg-cream">Dashboard</a>
@@ -226,6 +231,7 @@
                 <div class="flex flex-wrap items-center gap-6 text-xs font-medium text-warm">
                     <a href="{{ route('home') }}" class="hover:text-forest transition-colors">Beranda</a>
                     <a href="{{ route('katalog.index') }}" class="hover:text-forest transition-colors">Katalog</a>
+                    <a href="{{ route('faq.index') }}" class="hover:text-forest transition-colors">FAQ &amp; Kontak</a>
                     <span class="text-stone-400">&copy; {{ date('Y') }} PojokBerbagi</span>
                 </div>
             </div>

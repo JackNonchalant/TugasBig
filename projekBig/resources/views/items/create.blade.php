@@ -20,7 +20,7 @@
         <h1 class="font-display text-4xl sm:text-[2.75rem] leading-[1.04] tracking-tight text-ink">
             Bagikan perlengkapan <em class="text-ochre">belajar.</em>
         </h1>
-        <p class="text-sm text-warm mt-2">Salurkan buku, seragam, atau alat tulis layak pakai untuk siswa yang membutuhkan.</p>
+        <p class="text-sm text-warm mt-2">Salurkan buku, seragam, atau alat tulis layak pakai serta jadwalkan penyerahannya ke posko transit terdekat.</p>
     </div>
 
     @if ($errors->any())
@@ -159,6 +159,66 @@
                         @enderror
                     </div>
 
+                    <!-- PBI-003: Komponen Pemilihan Lokasi Posko Transit & Tanggal Penyerahan -->
+                    <div class="pt-4 border-t border-stone-200 space-y-5">
+                        <div>
+                            <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-ochre mb-1">Jadwal &amp; Titik Serah Terima</p>
+                            <h2 class="font-display text-2xl text-ink">Lokasi Posko Transit &amp; Tanggal Penyerahan</h2>
+                            <p class="text-xs text-warm mt-0.5">Pilih posko transit terdekat dan tentukan tanggal rencana penyerahan barang donasi Anda.</p>
+                        </div>
+
+                        <!-- Pilihan Lokasi Posko Transit -->
+                        <div>
+                            <label class="block text-[11px] font-semibold text-warm uppercase tracking-[.14em] mb-2">
+                                Pilih Lokasi Posko Transit Terdekat <span class="text-ochre">*</span>
+                            </label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                @foreach ($poskoList as $namaPosko => $detailPosko)
+                                    <label class="flex items-start gap-3 p-3.5 border border-stone-200 bg-paper rounded-xl cursor-pointer hover:border-forest/50 has-[:checked]:border-forest has-[:checked]:bg-cream/60 has-[:checked]:ring-1 has-[:checked]:ring-forest transition-all">
+                                        <input
+                                            type="radio"
+                                            name="lokasi_posko"
+                                            value="{{ $namaPosko }}"
+                                            {{ old('lokasi_posko', array_key_first($poskoList)) === $namaPosko ? 'checked' : '' }}
+                                            class="mt-1 w-4 h-4 text-forest border-stone-300 focus:ring-forest accent-forest"
+                                            required
+                                        >
+                                        <div class="min-w-0">
+                                            <div class="text-sm font-semibold text-ink">{{ $detailPosko['nama'] }}</div>
+                                            <div class="text-xs text-warm mt-0.5 leading-snug">{{ $detailPosko['alamat'] }}</div>
+                                            <div class="text-[11px] text-forest font-medium mt-1">{{ $detailPosko['jam_operasional'] }}</div>
+                                        </div>
+                                    </label>
+                                @endforeach
+                            </div>
+                            @error('lokasi_posko')
+                                <p class="text-xs text-red-700 mt-1">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <!-- Tanggal Penyerahan Barang -->
+                        <div>
+                            <label for="tanggal_penyerahan" class="block text-[11px] font-semibold text-warm uppercase tracking-[.14em] mb-2">
+                                Tanggal Penyerahan ke Posko Transit <span class="text-ochre">*</span>
+                            </label>
+                            <div class="w-full sm:w-64">
+                                <input
+                                    type="date"
+                                    name="tanggal_penyerahan"
+                                    id="tanggal_penyerahan"
+                                    min="{{ now()->toDateString() }}"
+                                    value="{{ old('tanggal_penyerahan', now()->addDay()->toDateString()) }}"
+                                    required
+                                    class="block w-full px-4 py-2.5 bg-paper border @error('tanggal_penyerahan') border-red-300 ring-1 ring-red-300 @else border-stone-200 @enderror rounded-xl text-sm text-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all"
+                                >
+                            </div>
+                            <p class="text-[11px] text-warm mt-1.5">Pilih tanggal mulai hari ini atau hari kerja berikutnya sesuai jam operasional posko.</p>
+                            @error('tanggal_penyerahan')
+                                <p class="text-xs text-red-700 mt-1">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+
                     <!-- Foto Barang -->
                     <div>
                         <label for="foto" class="block text-[11px] font-semibold text-warm uppercase tracking-[.14em] mb-2">
@@ -224,7 +284,7 @@
                     </li>
                     <li class="flex items-start gap-2.5">
                         <span class="w-1.5 h-1.5 rounded-full bg-forest mt-1.5 shrink-0"></span>
-                        <span><strong class="text-ink">Deskripsi Rinci:</strong> Sertakan informasi jenjang pendidikan (SD/SMP/SMA) atau spesifikasi jika berupa perangkat elektronik.</span>
+                        <span><strong class="text-ink">Jadwal Transit:</strong> Pilih lokasi posko transit dan tanggal penyerahan agar petugas posko siap menerima barang Anda.</span>
                     </li>
                 </ul>
             </div>
