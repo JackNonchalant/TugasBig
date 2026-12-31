@@ -81,6 +81,9 @@ Route::middleware(['auth', 'account.active'])->group(function () {
     // Beneficiary Specific Routes
     Route::middleware('role:beneficiary')->group(function () {
         Route::get('/beneficiary/dashboard', [DashboardController::class, 'beneficiary'])->name('beneficiary.dashboard');
+        Route::post('/items/{id}/claim', [DonationItemController::class, 'claim'])
+            ->whereNumber('id')
+            ->name('items.claim');
     });
 
     // Admin Specific Routes
@@ -124,6 +127,11 @@ Route::middleware(['auth', 'account.active'])->group(function () {
     Route::get('/items/{id}', [DonationItemController::class, 'show'])
         ->whereNumber('id')
         ->name('items.show');
+
+    // Pratinjau data postingan barang donasi (khusus pemilik postingan - PBI-019)
+    Route::get('/items/{id}/preview', [DonationItemController::class, 'preview'])
+        ->whereNumber('id')
+        ->name('items.preview');
 
     // Detail riwayat donasi (hanya pemilik transaksi atau admin)
     Route::get('/donor/my-donations/{id}', [DonationHistoryController::class, 'show'])

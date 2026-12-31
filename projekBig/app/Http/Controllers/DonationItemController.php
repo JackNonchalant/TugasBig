@@ -110,6 +110,44 @@ class DonationItemController extends Controller
     }
 
     /**
+     * Display data preview of a donation item (owner only - PBI-019).
+     */
+    public function preview($id): View
+    {
+        $item = DonationItem::with('donor')->findOrFail($id);
+
+        if (Auth::id() !== $item->user_id) {
+            abort(403, 'Hanya pemilik postingan yang dapat mengakses pratinjau data barang donasi ini.');
+        }
+
+        return view('items.preview', compact('item'));
+    }
+
+    /**
+     * Submit a claim request for a donation item by a Beneficiary (PBI-020).
+     */
+    public function claim($id): RedirectResponse
+    {
+        $item = DonationItem::findOrFail($id);
+
+        if ((int) $item->jumlah <= 0) {
+            return redirect()
+                ->route('items.show', $item->id)
+                ->with('error', 'Stok barang saat ini habis (0 unit). Klaim tidak dapat diajukan.');
+        }
+
+        if ($item->status !== 'tersedia') {
+            return redirect()
+                ->route('items.show', $item->id)
+                ->with('error', 'Barang donasi ini belum tersedia untuk diklaim.');
+        }
+
+        return redirect()
+            ->route('items.show', $item->id)
+            ->with('success', 'Pengajuan klaim untuk barang "' . $item->nama_barang . '" berhasil dikirim dan akan diproses oleh Tim Posko Transit.');
+    }
+
+    /**
      * Verifikasi kelayakan barang donasi oleh Tim Posko Transit (Admin).
      */
     public function verify(Request $request, $id): RedirectResponse

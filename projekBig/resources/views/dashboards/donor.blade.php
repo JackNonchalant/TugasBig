@@ -141,13 +141,19 @@
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 text-right">
-                                    <a href="{{ route('items.show', $item->id) }}"
-                                       class="group inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-forest hover:bg-cream transition-colors">
-                                        Detail
-                                        <svg class="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                                        </svg>
-                                    </a>
+                                    <div class="inline-flex items-center justify-end gap-1.5">
+                                        <a href="{{ route('items.preview', $item->id) }}"
+                                           class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-ochre bg-cream/80 hover:bg-cream border border-stone-200 transition-colors">
+                                            Pratinjau Data
+                                        </a>
+                                        <a href="{{ route('items.show', $item->id) }}"
+                                           class="group inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-forest hover:bg-cream transition-colors">
+                                            Detail
+                                            <svg class="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                            </svg>
+                                        </a>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
